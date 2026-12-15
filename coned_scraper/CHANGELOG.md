@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.105
+
+### Fixed
+- After login, dismiss Con Edison's "What's new?" overlay (CLOSE / X) so the scraper can read the account page instead of hanging behind the popup
+
 ## 1.3.104
 
 ### Changed
