@@ -4,6 +4,7 @@ import logging
 import re
 import time
 import db
+from popup_dismiss import dismiss_blocking_popups
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -63,6 +64,13 @@ async def take_live_preview(page, step_name: str = ""):
     except Exception as e:
         logger.debug(f"Failed to take live preview: {str(e)}")
         # Don't raise - preview failures shouldn't stop scraping
+
+async def _dismiss_post_login_popups(page, wait_ms: int = 4000) -> bool:
+    """Close ConEd's What's new overlay if it is covering the account UI."""
+    dismissed = await dismiss_blocking_popups(page, wait_ms=wait_ms, log=db.add_log)
+    if dismissed:
+        await take_live_preview(page, "Post-login popup dismissed")
+    return dismissed
 
 async def perform_login(username: str, password: str, totp_code: str, test_only: bool = False):
     """
@@ -297,29 +305,45 @@ async def perform_login(username: str, password: str, totp_code: str, test_only:
                         await db.add_log("info", "Waiting for navigation after TOTP submission...")
                         # Wait for DOM to be ready first
                         await page.wait_for_load_state("domcontentloaded", timeout=15000)
-                        # Then wait for network to be idle
-                        await page.wait_for_load_state("networkidle", timeout=15000)
+                        # Overlay can keep the network busy; dismiss before waiting for idle
+                        await _dismiss_post_login_popups(page, wait_ms=5000)
+                        try:
+                            await asyncio.wait_for(
+                                page.wait_for_load_state("networkidle", timeout=10000),
+                                timeout=12,
+                            )
+                        except (asyncio.TimeoutError, PlaywrightTimeoutError):
+                            logger.debug("Network idle wait after TOTP timed out; continuing")
                         await asyncio.sleep(2)  # Additional wait for dynamic content
                         await db.add_log("info", "Navigation completed after TOTP submission")
                         await take_live_preview(page, "After TOTP submission")
                     except Exception as e:
                         logger.debug(f"Navigation wait timeout (may be normal): {str(e)}")
-                        # Try waiting for load state with longer timeout
                         try:
+                            await _dismiss_post_login_popups(page, wait_ms=3000)
                             await page.wait_for_load_state("load", timeout=10000)
                             await asyncio.sleep(3)  # Fallback wait
                         except:
                             await asyncio.sleep(5)  # Final fallback
+                            await _dismiss_post_login_popups(page, wait_ms=2000)
             
             # Check if login was successful
             # Wait for page to be stable before accessing content
             try:
                 await db.add_log("info", "Waiting for page to stabilize before checking login status...")
                 await page.wait_for_load_state("domcontentloaded", timeout=10000)
-                await page.wait_for_load_state("networkidle", timeout=10000)
+                await _dismiss_post_login_popups(page, wait_ms=5000)
+                try:
+                    await asyncio.wait_for(
+                        page.wait_for_load_state("networkidle", timeout=8000),
+                        timeout=10,
+                    )
+                except (asyncio.TimeoutError, PlaywrightTimeoutError):
+                    logger.debug("Network idle wait during stabilize timed out; continuing")
                 await take_live_preview(page, "Page stabilized")
             except Exception as e:
                 logger.debug(f"Page stabilization wait: {str(e)}")
+                await _dismiss_post_login_popups(page, wait_ms=2000)
                 await asyncio.sleep(2)
                 await take_live_preview(page, "After stabilization wait")
             
@@ -419,6 +443,7 @@ async def perform_login(username: str, password: str, totp_code: str, test_only:
                         await db.add_log("info", f"Navigating to account page: {account_url}")
                         await page.goto(account_url, wait_until="networkidle", timeout=30000)
                         await asyncio.sleep(3)  # Wait for page to load
+                    await _dismiss_post_login_popups(page, wait_ms=3000)
                     
                     scraped_data = await scrape_account_data(page, context)
                     
@@ -537,6 +562,7 @@ async def scrape_account_data(page, context):
         await db.add_log("info", "Waiting for account page to load...")
         await page.wait_for_load_state("networkidle", timeout=15000)
         await asyncio.sleep(2)  # Additional wait for dynamic content
+        await _dismiss_post_login_popups(page, wait_ms=2000)
         
         # Scrape Account Balance
         await db.add_log("info", "Looking for Account Balance...")
@@ -655,6 +681,7 @@ async def scrape_pdf_bill_url(page, context):
             await db.add_log("info", f"Navigating to account page for PDF: {account_url}")
             await page.goto(account_url, wait_until="networkidle", timeout=30000)
             await asyncio.sleep(3)
+        await _dismiss_post_login_popups(page, wait_ms=2000)
         
         await take_live_preview(page, "Looking for PDF link")
         
@@ -1093,6 +1120,7 @@ async def scrape_bill_history(page):
         
         await page.goto(bill_history_url, wait_until="networkidle", timeout=30000)
         await asyncio.sleep(3)  # Wait for page to load
+        await _dismiss_post_login_popups(page, wait_ms=2000)
         
         # Click the Payments checkbox using xpath
         await db.add_log("info", "Looking for Payments checkbox...")
