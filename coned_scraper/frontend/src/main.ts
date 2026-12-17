@@ -24,12 +24,17 @@ window.addEventListener('unhandledrejection', (event) => {
   showBoot('Con Edison UI failed to load: ' + message)
 })
 
-const app = createApp(App)
-app.config.errorHandler = (err) => {
+try {
+  const app = createApp(App)
+  app.config.errorHandler = (err) => {
+    const message = err && (err as Error).message ? (err as Error).message : String(err)
+    console.error(err)
+    showBoot('Con Edison UI error: ' + message)
+  }
+  app.use(router)
+  app.mount('#app')
+  hideBoot()
+} catch (err) {
   const message = err && (err as Error).message ? (err as Error).message : String(err)
-  console.error(err)
-  showBoot('Con Edison UI error: ' + message)
+  showBoot('Con Edison UI failed to start: ' + message)
 }
-app.use(router)
-app.mount('#app')
-hideBoot()
