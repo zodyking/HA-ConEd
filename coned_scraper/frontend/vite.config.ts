@@ -1,21 +1,13 @@
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import path from 'path'
 
-function stripCrossOrigin(): Plugin {
-  return {
-    name: 'strip-crossorigin',
-    transformIndexHtml(html) {
-      return html.replace(/\s+crossorigin(?:=(?:"[^"]*"|'[^']*'|[^\s>]+))?/gi, '')
-    },
-  }
-}
-
 export default defineConfig({
-  plugins: [vue(), stripCrossOrigin()],
+  plugins: [vue()],
   base: './',
   build: {
-    modulePreload: false,
+    // Chrome 64 is Vite's native-ESM floor and matches older Android WebView.
+    target: ['es2015', 'chrome64', 'safari12'],
   },
   resolve: {
     alias: {

@@ -3,14 +3,11 @@ type HassElement = Element & {
 }
 
 function findHomeAssistant(root: Document | ShadowRoot): HassElement | null {
-  const el = root.querySelector?.('home-assistant') as HassElement | null
-  if (el) return el
-  const nodes = root.querySelectorAll?.('*') ?? []
-  for (const node of nodes) {
-    if (node.shadowRoot) {
-      const found = findHomeAssistant(node.shadowRoot)
-      if (found) return found
-    }
+  try {
+    const el = root.querySelector?.('home-assistant') as HassElement | null
+    if (el) return el
+  } catch {
+    /* WebView may throw on some documents */
   }
   return null
 }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.107
+
+### Fixed
+- Android tablet white screen: restore the November (1.3.102) SPA serve/build path, redirect ingress URLs that lack a trailing slash so `./assets` resolve, and fill the HA iframe with `%` height instead of `100vh`
+
 ## 1.3.106
 
 ### Fixed

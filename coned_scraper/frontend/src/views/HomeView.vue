@@ -49,7 +49,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onMounted, onUnmounted } from 'vue'
+import { ref, watch, onMounted, onUnmounted, onErrorCaptured } from 'vue'
 import AccountLedger from '../components/AccountLedger.vue'
 import History from '../components/History.vue'
 import Settings from '../components/Settings.vue'
@@ -71,6 +71,11 @@ watch([showSettingsNav, activeTab], ([nav, tab]) => {
   if (nav === false && tab === 'settings') {
     activeTab.value = 'account-ledger'
   }
+})
+
+onErrorCaptured((err) => {
+  console.error('Con Edison panel error', err)
+  return false
 })
 
 onMounted(async () => {

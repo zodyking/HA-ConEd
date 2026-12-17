@@ -470,17 +470,16 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted, defineAsyncComponent } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { formatDate } from '../lib/timezone'
 import { getApiBase } from '../lib/api-base'
 import { ajaxLoader } from '../lib/assets'
 import { isInHaPanel, getHaUserId, getHaUserName } from '../lib/ha-user-admin'
 import { LEDGER_CACHE_KEY, readPageCache, writePageCache } from '../lib/page-cache'
 import { useRefreshStatus } from '../lib/refresh-status'
+import PdfViewer from './PdfViewer.vue'
 import BillPayeeSummary from './BillPayeeSummary.vue'
 import RefreshStatus from './RefreshStatus.vue'
-
-const PdfViewer = defineAsyncComponent(() => import('./PdfViewer.vue'))
 
 function normalizeHaUserId(id: string | null | undefined): string {
   return String(id ?? '').trim()

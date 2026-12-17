@@ -6,9 +6,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#ffffff" />
     <title>Con Edison</title>
+    <script>
+      /* Classic script so Android WebView runs it even if ES modules fail.
+         Ingress often opens without a trailing slash; ./assets then 404s. */
+      (function () {
+        try {
+          var path = window.location.pathname || ''
+          if (!path || path.charAt(path.length - 1) === '/') return
+          if (/\.[A-Za-z0-9]{1,8}$/.test(path)) return
+          window.location.replace(path + '/' + window.location.search + window.location.hash)
+        } catch (e) {}
+      })()
+    </script>
   </head>
   <body>
-    <div id="app">Loading Con Edison…</div>
+    <div id="boot">Loading Con Edison…</div>
+    <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
