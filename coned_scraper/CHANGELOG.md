@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.107
+
+### Fixed
+- Android tablet white screen: ship a classic (non-module) IIFE bundle so Home Assistant's WebView iframe actually runs the UI. Also redirect ingress URLs that omit a trailing slash, and fill the iframe with `%` height instead of `100vh`
+
 ## 1.3.106
 
 ### Fixed

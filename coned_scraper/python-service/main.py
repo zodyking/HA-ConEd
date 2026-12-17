@@ -1,7 +1,7 @@
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from typing import Optional, Dict, Any
 import pyotp
@@ -29,7 +29,7 @@ import db
 app = FastAPI(title="Con Edison API")
 
 # Code version for deployment verification
-CODE_VERSION = "1.3.106"
+CODE_VERSION = "1.3.107"
 
 @app.on_event("startup")
 async def startup():
@@ -4444,23 +4444,16 @@ if FRONTEND_DIST.exists():
         app.mount("/images", StaticFiles(directory=str(images_dir), html=False), name="images")
 
     @app.get("/{full_path:path}")
-    async def serve_spa(request: Request, full_path: str):
+    async def serve_spa(full_path: str):
         """Serve index.html for SPA fallback (non-API, non-asset paths)"""
         # Don't serve SPA for API routes (handled by other routes)
         if full_path.startswith("api/"):
             raise HTTPException(status_code=404, detail="Not found")
         index_path = FRONTEND_DIST / "index.html"
         if index_path.exists():
-            from spa_shell import ingress_base_href, rewrite_spa_index
-
-            html = index_path.read_text(encoding="utf-8")
-            html = rewrite_spa_index(html, ingress_base_href(request.headers))
-            return HTMLResponse(
-                content=html,
-                headers={
-                    "Cache-Control": "no-store",
-                    "Vary": "X-Ingress-Path, X-Forwarded-Prefix",
-                },
+            return FileResponse(
+                str(index_path),
+                headers={"Cache-Control": "no-store"},
             )
         raise HTTPException(status_code=404, detail="Frontend not built")
 else:
