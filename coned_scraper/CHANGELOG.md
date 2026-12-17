@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.106
+
+### Fixed
+- The add-on UI loads on Android tablets in the Home Assistant app. Ingress now sets a base URL so scripts and styles resolve, and PDF.js is loaded only when a bill PDF is opened
+
 ## 1.3.105
 
 ### Fixed
