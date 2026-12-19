@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.108
+
+### Fixed
+- Android tablet white screen: restore the November 1.3.102 page load (Vite module script and CSS file). The December Android panel changes in 1.3.106 and 1.3.107 replaced that working load path. December bill, payee, and popup fixes stay in place.
+
 ## 1.3.107
 
 ### Fixed
