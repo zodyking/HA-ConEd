@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import logging
-import os
 import re
 from typing import Any
 
@@ -10,6 +9,7 @@ import aiohttp
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.hassio import is_hassio
 from homeassistant.helpers.network import get_url
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
@@ -53,25 +53,18 @@ class ConEdisonDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if self._ingress_url:
             return self._ingress_url
 
-        token = os.environ.get("SUPERVISOR_TOKEN")
-        if not token:
+        if not is_hassio(self.hass):
             return None
 
         try:
-            session = async_get_clientsession(self.hass)
-            async with session.get(
-                f"http://supervisor/addons/{ADDON_SLUG}/info",
-                headers={"Authorization": f"Bearer {token}"},
-                timeout=aiohttp.ClientTimeout(total=10),
-            ) as response:
-                if response.status == 200:
-                    info = await response.json()
-                    data = info.get("data", {})
-                    ingress_entry = data.get("ingress_entry")
-                    if ingress_entry:
-                        self._ingress_url = ingress_entry
-                        _LOGGER.debug("Got ingress entry: %s", ingress_entry)
-                        return ingress_entry
+            from homeassistant.components.hassio import get_supervisor_client
+
+            client = get_supervisor_client(self.hass)
+            info = await client.addons.addon_info(ADDON_SLUG)
+            if info.ingress_url and (ingress_url := info.ingress_url.rstrip("/")):
+                self._ingress_url = ingress_url
+                _LOGGER.debug("Got ingress URL: %s", ingress_url)
+                return ingress_url
         except Exception as err:
             _LOGGER.debug("Failed to get ingress URL: %s", err)
 
