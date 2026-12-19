@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.108
+
+### Fixed
+- Android tablet white screen: the UI script is included in the page itself, so the panel no longer depends on a second JavaScript request that the Home Assistant app on Android drops
+
 ## 1.3.107
 
 ### Fixed
